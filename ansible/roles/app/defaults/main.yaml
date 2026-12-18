@@ -1,3 +1,14 @@
 ---
 app_title: "esha-iac-lab"
 app_message: "Configured by Ansible"
+
+nginx_listen_port: 80
+nginx_server_name: "_"
+nginx_root: /usr/share/nginx/html
+nginx_worker_connections: 1024
+nginx_client_max_body_size: 1m
+nginx_keepalive_timeout: 65
+nginx_health_path: /health
+
+# Requests arrive from the ALB, so trust X-Forwarded-For from inside the VPC.
+nginx_trusted_proxy_cidr: 10.0.0.0/8

@@ -4,26 +4,59 @@
     name: nginx
     state: present
 
+- name: Deploy nginx.conf
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: /etc/nginx/nginx.conf
+    owner: root
+    group: root
+    mode: "0644"
+    backup: true
+  notify: Reload nginx
+
+- name: Deploy site config
+  ansible.builtin.template:
+    src: app.conf.j2
+    dest: /etc/nginx/conf.d/app.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload nginx
+
+- name: Create web root
+  ansible.builtin.file:
+    path: "{{ nginx_root }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
 - name: Deploy index page
   ansible.builtin.template:
     src: index.html.j2
-    dest: /usr/share/nginx/html/index.html
+    dest: "{{ nginx_root }}/index.html"
     owner: root
     group: root
     mode: "0644"
 
-- name: Hide nginx version
-  ansible.builtin.copy:
-    dest: /etc/nginx/conf.d/00-security.conf
-    owner: root
-    group: root
-    mode: "0644"
-    content: |
-      server_tokens off;
-  notify: Reload nginx
+- name: Check nginx config
+  ansible.builtin.command: nginx -t
+  changed_when: false
 
 - name: Ensure nginx is running
   ansible.builtin.service:
     name: nginx
     state: started
     enabled: true
+
+- name: Apply pending reloads
+  ansible.builtin.meta: flush_handlers
+
+- name: Check health endpoint
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ nginx_listen_port }}{{ nginx_health_path }}"
+    status_code: 200
+  retries: 3
+  delay: 2
+  register: health
+  until: health.status == 200
