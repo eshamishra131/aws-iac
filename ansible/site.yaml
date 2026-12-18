@@ -1,0 +1,8 @@
+---
+- name: Configure app servers
+  hosts: role_app
+  become: true
+  roles:
+    - common
+    - hardening
+    - app

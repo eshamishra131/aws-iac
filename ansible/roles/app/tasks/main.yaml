@@ -1,0 +1,29 @@
+---
+- name: Install nginx
+  ansible.builtin.dnf:
+    name: nginx
+    state: present
+
+- name: Deploy index page
+  ansible.builtin.template:
+    src: index.html.j2
+    dest: /usr/share/nginx/html/index.html
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Hide nginx version
+  ansible.builtin.copy:
+    dest: /etc/nginx/conf.d/00-security.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      server_tokens off;
+  notify: Reload nginx
+
+- name: Ensure nginx is running
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true
